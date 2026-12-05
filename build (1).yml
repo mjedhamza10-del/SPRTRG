@@ -1,0 +1,38 @@
+name: Build SPRTRG
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          if [ -f project.zip ]; then unzip -q -o project.zip -d proj; else mkdir proj && cp -r . proj/ ; fi
+          ls proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Rename APK
+        run: cp proj/app/build/outputs/apk/debug/app-debug.apk SPRTRG.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPRTRG-apk
+          path: SPRTRG.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: SPRTRG latest
+          files: SPRTRG.apk
